@@ -16,6 +16,8 @@ venv/
 
 # Models and generated output
 *.pt
+yolo11n-seg.pt
+yolo11s-seg.pt
 runs/
 samples/*
 !samples/.gitkeep

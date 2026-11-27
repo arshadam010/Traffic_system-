@@ -3,7 +3,6 @@ import cv2
 
 from smartsignal import engine
 from smartsignal.config import MEDIAN_X, OCCUPANCY_THRESHOLD
-from smartsignal.counter import count_by_zone
 from smartsignal.occupancy import check_zones
 from smartsignal.zones import get_zone_boundaries
 
@@ -11,29 +10,16 @@ ZONE_NAMES = {1: "0-30m", 2: "30-50m", 3: "50-70m", 4: ">70m"}
 
 
 def analyze(frame, detector, median_x=MEDIAN_X, threshold=OCCUPANCY_THRESHOLD):
-    """Run the whole chain on one frame.
-
-    Zones are checked 1 -> 4; the first zone that is not filled (>30% by
-    default) stops the check. Green time is that of the farthest filled
-    zone, or zone 1's time if even zone 1 is not filled.
-    """
     h, w = frame.shape[:2]
     vehicles = detector.detect(frame)
 
     zones = check_zones(vehicles, frame.shape, median_x, threshold)
-    counted = count_by_zone(vehicles, w, h, median_x)
 
-    # Only report counts for zones that were actually checked.
-    counts = {z: (counted["counts"][z] if zones["occupancy"][z] is not None else None)
-              for z in zones["occupancy"]}
 
     green_zone = max(zones["last_filled_zone"], 1)
     return {
         "occupancy": zones["occupancy"],
         "filled": zones["filled"],
-        "counts": counts,
-        "counted": counted["counted"],
-        "total_detected": len(vehicles),
         "green_zone": green_zone,
         "green_time_s": engine.green_time_for_zone(green_zone),
     }

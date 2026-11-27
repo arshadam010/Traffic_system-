@@ -27,13 +27,7 @@ def main():
             print(f"Zone {z}: not checked")
         else:
             state = "FILLED" if z in result["filled"] else "not filled"
-            print(f"Zone {z}: {occ:.0%} covered, {result['counts'][z]} vehicles -> {state}")
     print(f"Green time: {result['green_time_s']} s (based on zone {result['green_zone']})")
-
-    if not args.no_show:
-        cv2.imshow("SmartSignal", draw_result(frame, result, args.median_x))
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":

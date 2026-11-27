@@ -1,7 +1,4 @@
-"""Run YOLO vehicle detection on one image and show the result.
 
-Usage: python scripts/detect_image.py [path/to/image.jpg]
-"""
 import sys
 from pathlib import Path
 
