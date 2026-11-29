@@ -6,8 +6,8 @@ from smartsignal.config import IMAGE_HEIGHT, IMAGE_WIDTH, MEDIAN_X, OCCUPANCY_TH
 from smartsignal.zones import create_zone_masks
 
 
-def road_mask_left_of(median_x):
-    """Binary mask of the counted road area: columns left of the median."""
+def road_mask_right_of(median_x):
+    """Binary mask of the counted road area: columns right of the median."""
     if median_x is None:
         return None
     mask = np.zeros((IMAGE_HEIGHT, IMAGE_WIDTH), dtype=np.uint8)
@@ -43,7 +43,7 @@ def check_zones(vehicles, frame_shape, median_x=MEDIAN_X, threshold=OCCUPANCY_TH
              "last_filled_zone": int (0 if none)}
     where None means "not checked".
     """
-    zone_masks = create_zone_masks(road_mask_left_of(median_x))
+    zone_masks = create_zone_masks(road_mask_right_of(median_x))
     union = vehicles_union_mask(vehicles, frame_shape) > 0
 
     occupancy = {z: None for z in range(1, len(zone_masks) + 1)}
