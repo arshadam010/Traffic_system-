@@ -25,7 +25,6 @@ class DirectionImages:
 
         for direction in range(1, 5):
             folder = root / f"direction_{direction}"
-
             files = []
 
             if folder.exists():
@@ -44,47 +43,47 @@ class DirectionImages:
 
     def next(self, direction):
         files = self.images[direction]
-
         index = self.indices[direction]
-
         self.indices[direction] = (index + 1) % len(files)
-
         return files[index]
 
 
-def send(board, command):
-    """Send a command to Arduino."""
+def drain_serial(board):
+    """Read and print all pending lines from Arduino."""
+    last_line = ""
+    while board.in_waiting > 0:
+        line = board.readline().decode("ascii", errors="replace").strip()
+        if line:
+            print(f"Arduino: {line}")
+            last_line = line
+    return last_line
 
+
+def send(board, command):
+    """Flush stale output, send a command, and wait for acknowledgement."""
+    drain_serial(board)
     board.write((command + "\n").encode("ascii"))
     board.flush()
 
     deadline = time.monotonic() + 1.0
-
     while time.monotonic() < deadline:
-        reply = board.readline().decode(
-            "ascii",
-            errors="replace"
-        ).strip()
-
+        reply = drain_serial(board)
         if reply:
-            print(f"Arduino: {reply}")
             return reply
+        time.sleep(0.02)
 
     return ""
 
 
 def analyse_direction(direction, image_source, detector, median_x, preview):
     """Run YOLO on one saved image and return calculated green time."""
-
     image_path = image_source.next(direction)
-
     frame = cv2.imread(str(image_path))
 
     if frame is None:
         raise RuntimeError(f"Could not open image: {image_path}")
 
     result = analyze(frame, detector, median_x)
-
     green_time = result["green_time_s"]
 
     print(
@@ -94,7 +93,6 @@ def analyse_direction(direction, image_source, detector, median_x, preview):
 
     if preview:
         output = frame.copy()
-
         cv2.putText(
             output,
             f"Direction {direction}: green {green_time}s",
@@ -104,23 +102,23 @@ def analyse_direction(direction, image_source, detector, median_x, preview):
             (0, 255, 255),
             2,
         )
-
-        cv2.imshow(f"Direction {direction} YOLO result", output)
+        cv2.imshow("SmartSignal Preview", output)
         cv2.waitKey(1)
 
     return green_time
 
 
-def wait_until(target_time):
-    """Wait without making Ctrl+C unresponsive."""
-
+def wait_until(target_time, board=None):
+    """Wait until target_time while printing live Arduino status updates."""
     while True:
-        remaining = target_time - time.monotonic()
+        if board is not None:
+            drain_serial(board)
 
+        remaining = target_time - time.monotonic()
         if remaining <= 0:
             return
 
-        time.sleep(min(remaining, 0.2))
+        time.sleep(min(remaining, 0.1))
 
 
 def main():
@@ -129,7 +127,7 @@ def main():
     parser.add_argument(
         "--port",
         required=True,
-        help="Arduino serial port, for example COM3",
+        help="Arduino serial port, for example /dev/ttyACM0",
     )
 
     parser.add_argument(
@@ -163,11 +161,9 @@ def main():
         raise ValueError("--cycles must be at least 1")
 
     image_source = DirectionImages(args.images_root)
-
     detector = VehicleDetector()
 
     board = serial.Serial(args.port, 9600, timeout=0.2)
-
     time.sleep(2.0)
     board.reset_input_buffer()
 
@@ -193,7 +189,6 @@ def main():
             )
 
             send(board, f"CYCLE {direction} {green_time}")
-
             cycle_started = time.monotonic()
 
             if index + 1 < len(directions):
@@ -203,14 +198,15 @@ def main():
                 # it receives its green signal.
                 analyse_at = cycle_started + ALL_RED_SECONDS + max(
                     0,
-                    green_time - (
+                    green_time
+                    - (
                         PRE_ANALYSE_SECONDS
                         - YELLOW_SECONDS
                         - ALL_RED_SECONDS
                     ),
                 )
 
-                wait_until(analyse_at)
+                wait_until(analyse_at, board)
 
                 prepared[next_direction] = analyse_direction(
                     next_direction,
@@ -221,16 +217,23 @@ def main():
                 )
 
             # Arduino finishes after:
-            # 1s all-red + green time + 3s yellow.
+            # 1s all-red + green time + 3s yellow (+ 0.2s clock-drift margin).
             wait_until(
                 cycle_started
                 + ALL_RED_SECONDS
                 + green_time
                 + YELLOW_SECONDS
+                + 0.2,
+                board,
             )
 
     finally:
-        board.close()
+        if board.is_open:
+            board.write(b"STOP\n")
+            board.flush()
+            time.sleep(0.1)
+            drain_serial(board)
+            board.close()
         cv2.destroyAllWindows()
 
 
