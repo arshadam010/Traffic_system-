@@ -1,20 +1,12 @@
 
-CAMERA_HEIGHT = 10.0         # metres
-CAMERA_TILT = 16.0           # degrees downward
-VERTICAL_FOV = 45.0          # degrees
+CAMERA_HEIGHT = 6.0          # metres
+CAMERA_TILT = 30.0            # degrees downward from horizontal
+VERTICAL_FOV = 60.0           # degrees (matches wider road view)
 IMAGE_WIDTH = 2752
 IMAGE_HEIGHT = 1536
+MEDIAN_X = 500
 
-CAMERA_TO_STOP_LINE = 13.0   # metres (must keep arctan(H/d) < TILT + FOV/2)
-
-DISTANCE_ZONES = [30, 50, 75]
-
-# --- Counting / signal settings ---------------------------------------
-# Pixel column of the road's middle partition (median). Only vehicles whose
-# centre is RIGHT of this column are counted. None = count the whole frame.
-MEDIAN_X = 1300
-
-# A zone counts as "filled" when vehicles cover MORE than this fraction of
-# its road area. Zones are checked 1 -> 4 and checking stops at the first
-# zone that is not filled.
+CAMERA_TO_STOP_LINE = 10.0    # metres (keep arctan(H / d) < TILT + FOV/2)
+DISTANCE_ZONES = [12.0, 20.0, 35.0]
+MIN_GREEN_TIME = 15
 OCCUPANCY_THRESHOLD = 0.10

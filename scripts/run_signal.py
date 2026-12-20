@@ -4,7 +4,7 @@ import cv2
 
 from smartsignal.config import MEDIAN_X
 from smartsignal.detector import VehicleDetector
-from smartsignal.pipeline import analyze, draw_result
+from smartsignal.pipeline import analyze
 
 
 def main():
